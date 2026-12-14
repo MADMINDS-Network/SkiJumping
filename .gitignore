@@ -1,0 +1,31 @@
+# The skills installer restores these from skills-lock.json.
+/.agents/skills/
+/.claude/skills/
+/.claude/settings.local.json
+
+# Local gameplay reference
+/reference/jump.mp4
+
+# Editor and desktop state
+.vs/
+.idea/
+*.suo
+*.user
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local configuration and signing keys
+.env
+.env.*
+!.env.example
+local.properties
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pfx
+
+# Android build outputs
+*.apk
+*.aab
