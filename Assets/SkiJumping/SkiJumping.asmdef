@@ -1,0 +1,8 @@
+{
+  "name": "SkiJumping",
+  "rootNamespace": "SkiJumping",
+  "references": [
+    "Unity.InputSystem",
+    "UnityEngine.UI"
+  ]
+}

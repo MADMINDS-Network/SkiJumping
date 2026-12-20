@@ -29,3 +29,27 @@ keystore.properties
 # Android build outputs
 *.apk
 *.aab
+
+# Unity local state and builds
+/Library/
+/Temp/
+/Obj/
+/Builds/
+/Build/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+/.vsconfig
+/*.csproj
+/*.sln
+/*.slnx
+/*.unityproj
+*.pidb
+*.booproj
+*.opendb
+*.VC.db
+*.pdb
+*.mdb
+*.pdb.meta
+*.mdb.meta

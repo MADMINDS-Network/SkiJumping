@@ -1,0 +1,7 @@
+{
+  "name": "SkiJumping.Tests",
+  "rootNamespace": "SkiJumping.Tests",
+  "references": ["SkiJumping"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
