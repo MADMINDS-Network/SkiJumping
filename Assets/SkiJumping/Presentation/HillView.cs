@@ -123,7 +123,6 @@ namespace SkiJumping
                 top + Vector3.forward * 0.01f - Vector3.up * 0.49f, Snow);
         }
 
-        static float Width(float z) => Min(14, 3.1f + 0.09f * z);
         static Vector3 SnowPoint(float x, float z, float offset = 0) =>
             new Vector3(x, (float)JumpHill.SnowHeight(z) + offset, z);
 
@@ -134,7 +133,7 @@ namespace SkiJumping
             for (int i = 0; i < 500; i++)
             {
                 float z = i * 0.5f;
-                float w = Width(z), w2 = Width(z + 0.5f);
+                float w = (float)JumpHill.HalfWidth(z), w2 = (float)JumpHill.HalfWidth(z + 0.5f);
                 mesh.Quad(SnowPoint(-w, z), SnowPoint(-w2, z + 0.5f), SnowPoint(w2, z + 0.5f),
                     SnowPoint(w, z), Snow);
                 foreach (int s in new[] { -1, 1 })

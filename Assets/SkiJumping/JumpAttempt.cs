@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 
 namespace SkiJumping
 {
@@ -13,19 +12,16 @@ namespace SkiJumping
         public bool FrontView => Phase == JumpPhase.Gate;
         public double Clearance => Height - (Phase < JumpPhase.Flight
             ? JumpHill.RampHeight(Forward) : JumpHill.SnowHeight(Forward));
-        public readonly double Metres;
-        public double DistancePoints => Metres <= JumpHill.K ? 0.5 * Metres : 60 + 1.8 * (Metres - JumpHill.K);
-        public string PointsText => Math.Round(DistancePoints, 1, MidpointRounding.AwayFromZero)
-            .ToString("F1", CultureInfo.InvariantCulture);
+        public readonly MeasuredDistance Distance;
 
-        internal JumpFrame(JumpPhase phase, double forward, double height, double speed, double metres,
+        internal JumpFrame(JumpPhase phase, double forward, double height, double speed, MeasuredDistance distance,
             double phaseSeconds, double skiClosure, double descentAngle)
         {
             Phase = phase;
             Forward = forward;
             Height = height;
             Speed = speed;
-            Metres = metres;
+            Distance = distance;
             PhaseSeconds = phaseSeconds;
             SkiClosure = skiClosure;
             DescentAngle = descentAngle;
@@ -37,13 +33,18 @@ namespace SkiJumping
         const int Hertz = 120;
         const double Step = 1.0 / Hertz;
         const double Gravity = 9.81;
+        internal const int OutrunSeconds = 2;
+
+        // Initial phone playtest value from GDD section 7.
+        const double SkiClosureSeconds = 0.3;
         readonly double takeOffPower;
         JumpPhase phase;
         double start, speed, horizontal, vertical;
         double z = JumpHill.Gate;
         double height = JumpHill.RampHeight(JumpHill.Gate);
         int tick, phaseTick;
-        double measured, closure;
+        MeasuredDistance measured;
+        double closure;
 
         public JumpAttempt(double takeOffPower = 1)
         {
@@ -52,12 +53,23 @@ namespace SkiJumping
 
         public JumpFrame Advance(double timestamp, bool tap = false)
         {
+            // Bring the attempt to the input time first. A sparse replay must see the same phase
+            // at a tap as a rendering client that sampled every frame.
+            while (phase != JumpPhase.Gate && phase != JumpPhase.Results && tick + 1 <= (timestamp - start) * Hertz)
+            {
+                tick++;
+                if (phase == JumpPhase.Inrun) Slide();
+                else if (phase == JumpPhase.Flight) Fly();
+                else RunOut();
+            }
+
             if (phase == JumpPhase.Results && tap)
             {
                 phase = JumpPhase.Gate;
                 z = JumpHill.Gate;
                 height = JumpHill.RampHeight(z);
-                start = speed = horizontal = vertical = measured = closure = 0;
+                start = speed = horizontal = vertical = closure = 0;
+                measured = default;
                 tick = phaseTick = 0;
             }
             else if (phase == JumpPhase.Gate && tap)
@@ -66,14 +78,6 @@ namespace SkiJumping
                 phase = JumpPhase.Inrun;
             }
 
-            // Count absolute ticks since the start tap so a slow render frame loses no simulation time.
-            while (phase != JumpPhase.Gate && phase != JumpPhase.Results && tick + 1 <= (timestamp - start) * Hertz)
-            {
-                tick++;
-                if (phase == JumpPhase.Inrun) Slide();
-                else if (phase == JumpPhase.Flight) Fly();
-                else RunOut();
-            }
             double angle = phase < JumpPhase.Flight
                 ? Math.Atan(JumpHill.RampGrade(z))
                 : Math.Atan2(-vertical, horizontal);
@@ -100,6 +104,8 @@ namespace SkiJumping
             phaseTick = tick;
         }
 
+        double VelocityMagnitude => Math.Sqrt(horizontal * horizontal + vertical * vertical);
+
         void Fly()
         {
             double gap = height - JumpHill.SnowHeight(z);
@@ -108,14 +114,14 @@ namespace SkiJumping
             vertical += (4.6 * (1 - 0.68 * closure) - Gravity) * Step;
             z += horizontal * Step;
             height += vertical * Step;
-            speed = Math.Sqrt(horizontal * horizontal + vertical * vertical);
+            speed = VelocityMagnitude;
             double remaining = height - JumpHill.SnowHeight(z);
             if (remaining > 0) return;
 
             // Interpolate between the final airborne sample and the first below the snow.
             z -= horizontal * Step * (-remaining / (gap - remaining));
             height = JumpHill.SnowHeight(z);
-            measured = Math.Round(JumpHill.DistanceAt(z) * 2, MidpointRounding.AwayFromZero) / 2;
+            measured = new MeasuredDistance(JumpHill.DistanceAt(z));
             phaseTick = tick;
             phase = JumpPhase.Landing;
         }
@@ -123,7 +129,7 @@ namespace SkiJumping
         void PrepareLanding(double gap)
         {
             if (z > 40 && gap <= 7)
-                closure = Math.Min(1, closure + Step / 0.3);
+                closure = Math.Min(1, closure + Step / SkiClosureSeconds);
         }
 
         void RunOut()
@@ -132,9 +138,9 @@ namespace SkiJumping
             z += horizontal * Step;
             double snow = JumpHill.SnowHeight(z);
             vertical = (snow - height) / Step;
-            speed = Math.Sqrt(horizontal * horizontal + vertical * vertical);
+            speed = VelocityMagnitude;
             height = snow;
-            if (tick - phaseTick >= 2 * Hertz)
+            if (tick - phaseTick >= OutrunSeconds * Hertz)
             {
                 phase = JumpPhase.Results;
                 phaseTick = tick;

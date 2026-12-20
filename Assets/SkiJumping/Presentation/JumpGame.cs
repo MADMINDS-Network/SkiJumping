@@ -22,13 +22,17 @@ namespace SkiJumping
             Initialise();
             Present(attempt.Advance(Time.realtimeSinceStartupAsDouble));
             press = new InputAction("Start or retry", InputActionType.Button, "<Pointer>/press");
+#if UNITY_EDITOR
             press.AddBinding("<Keyboard>/space");
+#endif
             press.performed += Press;
             press.Enable();
         }
 
         void Press(InputAction.CallbackContext input)
         {
+            // An in-flight touch must never count as a press on a Retry button the player hasn't seen.
+            if (frame.Phase != JumpPhase.Gate && frame.Phase != JumpPhase.Results) return;
             if (frame.Phase == JumpPhase.Results && input.control.device is Pointer pointer &&
                 !display.OnButton(pointer.position.ReadValue())) return;
             Present(attempt.Advance(input.time, tap: true));
@@ -53,10 +57,10 @@ namespace SkiJumping
         {
             paint = new Material(alpine);
             sky = new Material(winterSky);
-            RenderSettings.skybox = sky;
             view = new GameObject("Follow camera", typeof(Camera)).GetComponent<Camera>();
             view.transform.SetParent(transform, false);
             view.tag = "MainCamera";
+            view.gameObject.AddComponent<Skybox>().material = sky;
             view.nearClipPlane = 0.08f;
             view.farClipPlane = 850;
             view.allowHDR = false;
@@ -108,7 +112,7 @@ namespace SkiJumping
                     ? Mathf.SmoothStep(0, 1, (float)frame.PhaseSeconds / 1.1f) : 0;
                 if (frame.Phase >= JumpPhase.Landing) fly = 1;
                 float finish = frame.Phase == JumpPhase.Results ? 1 :
-                    frame.Phase == JumpPhase.Landing ? Mathf.SmoothStep(0, 1, (float)frame.PhaseSeconds / 2) : 0;
+                    frame.Phase == JumpPhase.Landing ? Mathf.SmoothStep(0, 1, (float)frame.PhaseSeconds / JumpAttempt.OutrunSeconds) : 0;
                 eye = feet + alongHill * new Vector3(0.78f * fly + 2.53f * finish,
                     1.64f + fly * 0.76f - 0.75f * finish, -4.2f - fly * 0.75f + finish * 2.65f);
                 target = feet + alongHill * new Vector3(-1.25f * finish, 1.27f - 0.82f * finish, 2.4f - finish * 2.5f);

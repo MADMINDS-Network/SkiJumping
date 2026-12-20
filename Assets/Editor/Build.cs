@@ -59,7 +59,7 @@ namespace SkiJumping.Editor
             Save("Inrun", 5.5);
             Save("Lip", 7.39);
             Save("Flight", 9.7);
-            Save("Approach", 11.82);
+            Save("LateFlight", 11.82);
             Save("Landing", 12.79);
             Save("Results", 15);
             Save("Retry", 16, true);

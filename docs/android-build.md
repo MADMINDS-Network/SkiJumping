@@ -16,7 +16,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools\Unity.ps1 -Action 
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools\Unity.ps1 -Action Android
 ```
 
-- **Test** runs the Edit Mode suite and writes `Builds/EditMode.xml`. Each test drives an attempt with timestamped inputs through `JumpAttempt.Advance`.
+- **Test** runs the Edit Mode suite and writes `Builds/EditMode.xml`. Each test drives an attempt with timestamped inputs through `JumpAttempt.Advance`. The scene test checks the camera, stage labels, score and Retry in a temporary copy of the hill.
 - **Capture** renders the sequence to `Builds/Frames` using the editor's graphics device. These images help check framing and text. They do not exercise phone input.
 - **Android** builds `Builds/SkiJumping.apk` for ARM64 with IL2CPP. The first build may need to download Gradle dependencies. Each command writes its log under `Builds/`.
 
@@ -25,6 +25,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File Tools\Unity.ps1 -Action 
 Copy the APK to an ARM64 Android phone running Android 8.0 or later and open it to install. With a USB debugging connection and an authorised device, you can instead run `adb install -r Builds\SkiJumping.apk`. Launch **Ski Jumping**.
 
 1. Check that the gate appears in landscape and the camera faces the seated skier. Tap anywhere to start.
-2. Watch from behind as speed increases, the skis leave the lip and open into a V, then close before contact. The landing distance should stay fixed during the outrun.
-3. Check for **140.0 m** and **96.0 distance points** with the current automatic settings. These are a repeatability check for this build. Flight tuning can change the distance.
+2. Watch the speed increase during the inrun. The skis leave the lip, open into a V and close before contact. The flight readout shows progress along the hill. The landing distance should stay fixed during the outrun.
+3. Check for **140.0 m** and **96.0 distance points** with the current automatic settings. These are a repeatability check for this build. Flight tuning can change the distance. The initial 0.3-second ski closure and rounding up on exact ties are provisional playtest choices.
 4. Tap **Retry**. The gate should reappear with no previous score. Start another run and compare the results.

@@ -45,7 +45,7 @@ namespace SkiJumping
                 var stands = new Geometry();
                 for (int z = 82; z < 186; z += 3)
                 {
-                    var basePoint = new Vector3(side * (Min(14, 3.1f + 0.09f * z) + 2.5f),
+                    var basePoint = new Vector3(side * ((float)JumpHill.HalfWidth(z) + 2.5f),
                         (float)JumpHill.SnowHeight(z), z);
                     Stands(stands, basePoint, side, rng);
                 }

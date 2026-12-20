@@ -12,6 +12,8 @@ namespace SkiJumping
         public static double RampHeight(double z) => z * (0.003 * z - 0.18);
         public static double RampGrade(double z) => 0.18 - 0.006 * z;
 
+        public static double HalfWidth(double z) => Math.Min(14, 3.1 + 0.09 * z);
+
         public static double SnowHeight(double z)
         {
             // The knoll steepens to a 70% grade, then flattens into the outrun.

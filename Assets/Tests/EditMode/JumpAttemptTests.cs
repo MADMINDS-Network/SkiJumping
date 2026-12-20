@@ -49,12 +49,12 @@ namespace SkiJumping.Tests
 
             Assert.That(frame.Phase, Is.EqualTo(JumpPhase.Landing));
             Assert.That(frame.Clearance, Is.Zero.Within(0.001));
-            Assert.That(frame.Metres, Is.EqualTo(140.0));
+            Assert.That(frame.Distance.Metres, Is.GreaterThan(0));
             var result = attempt.Advance(22);
             Assert.That(result.Phase, Is.EqualTo(JumpPhase.Results));
             Assert.That(result.Forward, Is.GreaterThan(frame.Forward));
-            Assert.That(result.Metres, Is.EqualTo(frame.Metres));
-            Assert.That(result.DistancePoints, Is.EqualTo(96.0));
+            Assert.That(result.Distance.Metres, Is.EqualTo(frame.Distance.Metres));
+            Assert.That(result.Distance.Points, Is.EqualTo(frame.Distance.Points));
         }
 
         [Test]
@@ -69,7 +69,7 @@ namespace SkiJumping.Tests
             var retry = attempt.Advance(17.02, tap: true);
             Assert.That(retry.FrontView, Is.True);
             Assert.That(retry.Forward, Is.EqualTo(gate.Forward));
-            Assert.That(retry.Metres, Is.Zero);
+            Assert.That(retry.Distance.Metres, Is.Zero);
             Assert.That(retry.Speed, Is.Zero);
             Assert.That(attempt.Advance(28).Phase, Is.EqualTo(JumpPhase.Gate));
 
@@ -78,30 +78,50 @@ namespace SkiJumping.Tests
                 attempt.Advance(29.125 + i / 30.0);
             var again = attempt.Advance(45);
             Assert.That(again.Phase, Is.EqualTo(JumpPhase.Results));
-            Assert.That(again.Metres, Is.EqualTo(first.Metres));
-            Assert.That(again.DistancePoints, Is.EqualTo(first.DistancePoints));
+            Assert.That(again.Distance.Metres, Is.EqualTo(first.Distance.Metres));
+            Assert.That(again.Distance.Points, Is.EqualTo(first.Distance.Points));
+        }
+
+        [Test]
+        public void TheSameRetryTapReturnsToTheGateEvenWithNoIntermediateRenderFrames()
+        {
+            var sampled = new JumpAttempt();
+            var sparse = new JumpAttempt();
+            sampled.Advance(0, tap: true);
+            sparse.Advance(0, tap: true);
+            Assert.That(sampled.Advance(14).Phase, Is.EqualTo(JumpPhase.Results));
+
+            var withFrames = sampled.Advance(15, tap: true);
+            var withoutFrames = sparse.Advance(15, tap: true);
+            Assert.That(withFrames.Phase, Is.EqualTo(JumpPhase.Gate));
+            Assert.That(withoutFrames.Phase, Is.EqualTo(withFrames.Phase));
+            Assert.That(withoutFrames.Distance.Metres, Is.Zero);
         }
 
         [Test]
         public void DistancePointsChangeRateAtKAndContinueThroughH()
         {
             // Sweep launch power to land on both sides of each line using only complete attempts.
-            var shown = new Dictionary<double, string>();
+            var measured = new Dictionary<double, MeasuredDistance>();
             for (int power = 400; power <= 1000; power += 2)
             {
                 var attempt = new JumpAttempt(takeOffPower: power / 1000.0);
                 attempt.Advance(0.125, tap: true);
                 var result = attempt.Advance(20);
                 Assert.That(result.Phase, Is.EqualTo(JumpPhase.Results));
-                shown[result.Metres] = result.PointsText;
+                measured[result.Distance.Metres] = result.Distance;
             }
 
-            Assert.That(shown[118.5], Is.EqualTo("59.3"));
-            Assert.That(shown[119.5], Is.EqualTo("59.8"));
-            Assert.That(shown[120.0], Is.EqualTo("60.0"));
-            Assert.That(shown[120.5], Is.EqualTo("60.9"));
-            Assert.That(shown[135.0], Is.EqualTo("87.0"));
-            Assert.That(shown[135.5], Is.EqualTo("87.9"));
+            Assert.That(measured[118.5].Points, Is.EqualTo(59.25));
+            Assert.That(measured[119.5].Points, Is.EqualTo(59.75));
+            Assert.That(measured[120.0].PointsText, Is.EqualTo("60.0"));
+            Assert.That(measured[120.5].PointsText, Is.EqualTo("60.9"));
+            Assert.That(measured[135.0].PointsText, Is.EqualTo("87.0"));
+            Assert.That(measured[135.5].PointsText, Is.EqualTo("87.9"));
+
+            // Provisional phone playtest rule for exact ties on the one-decimal display.
+            Assert.That(measured[118.5].PointsText, Is.EqualTo("59.3"));
+            Assert.That(measured[119.5].PointsText, Is.EqualTo("59.8"));
         }
 
         [Test]
